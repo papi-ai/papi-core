@@ -200,6 +200,17 @@ describe('Handoffs', function () {
         expect($desk->current($conversation))->toBe('pong');
     });
 
+    it('hands over to an agent whose name is made of digits', function () {
+        $first = new ScriptedProvider(false, transferTo('2', 't1'));
+        $second = new ScriptedProvider(false, new Response('Second here.'));
+        $desk = new Handoffs(['1' => new Agent($first, 'm'), '2' => new Agent($second, 'm')], start: '1');
+        $conversation = (new Conversation())->addUser('Hello');
+
+        expect($desk->reply($conversation)->text)->toBe('Second here.');
+        expect($desk->current($conversation))->toBe('2');
+        expect($second->calls[0]['messages'][1]->getText())->toBe('[1 handed this conversation over to you.]');
+    });
+
     it('refuses agents it cannot work with', function () {
         expect(fn () => new Handoffs(['a' => new Agent(new ScriptedProvider(), 'm')], start: 'b'))
             ->toThrow(InvalidArgumentException::class, 'Handoffs cannot start with "b": it has no agent of that name. It has: "a".');

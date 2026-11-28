@@ -51,7 +51,7 @@ final class InMemoryVectorStore implements VectorStoreInterface
             $score = $this->cosineSimilarity($vector, $entry['vector']);
 
             $results[] = new SearchResult(
-                id: $id,
+                id: (string) $id,
                 score: $score,
                 metadata: $entry['metadata'],
                 content: $entry['content'],

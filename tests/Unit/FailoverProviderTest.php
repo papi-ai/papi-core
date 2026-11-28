@@ -59,6 +59,52 @@ describe('FailoverProvider', function () {
             expect($failover->getLastUsedProvider())->toBe($p2);
         });
 
+        it('tells the application each time a provider is given up on', function () {
+            $p1 = Mockery::mock(ProviderInterface::class);
+            $p2 = Mockery::mock(ProviderInterface::class);
+            $p1->allows('getName')->andReturn('first');
+            $p1->expects('chat')->andThrow(new RuntimeException('API down'));
+            $p2->expects('chat')->andReturn(new Response(text: 'Hello from p2'));
+            $seen = [];
+
+            $failover = new FailoverProvider([$p1, $p2], onFailover: function (ProviderInterface $failed, Throwable $why) use (&$seen) {
+                $seen[] = $failed->getName() . ': ' . $why->getMessage();
+            });
+            $failover->chat([Message::user('Hi')]);
+
+            expect($seen)->toBe(['first: API down']);
+        });
+
+        it('says nothing when the first provider answers, or when the error is not one to fail over on', function () {
+            $p1 = Mockery::mock(ProviderInterface::class);
+            $p2 = Mockery::mock(ProviderInterface::class);
+            $p1->expects('chat')->andReturn(new Response(text: 'Hello'));
+            $p1->expects('chat')->andThrow(new LogicException('Bad request'));
+            $seen = 0;
+            $failover = new FailoverProvider([$p1, $p2], retryOn: [RuntimeException::class], onFailover: function () use (&$seen) {
+                ++$seen;
+            });
+
+            $failover->chat([Message::user('Hi')]);
+            expect(fn () => $failover->chat([Message::user('Hi')]))->toThrow(LogicException::class);
+
+            expect($seen)->toBe(0);
+        });
+
+        it('reports the last provider too, before giving up', function () {
+            $p1 = Mockery::mock(ProviderInterface::class);
+            $p2 = Mockery::mock(ProviderInterface::class);
+            $p1->expects('chat')->andThrow(new RuntimeException('One down'));
+            $p2->expects('chat')->andThrow(new RuntimeException('Two down'));
+            $seen = [];
+            $failover = new FailoverProvider([$p1, $p2], onFailover: function (ProviderInterface $failed, Throwable $why) use (&$seen) {
+                $seen[] = $why->getMessage();
+            });
+
+            expect(fn () => $failover->chat([Message::user('Hi')]))->toThrow(RuntimeException::class, 'All providers failed');
+            expect($seen)->toBe(['One down', 'Two down']);
+        });
+
         it('throws when all providers fail', function () {
             $p1 = Mockery::mock(ProviderInterface::class);
             $p2 = Mockery::mock(ProviderInterface::class);

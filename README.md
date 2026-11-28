@@ -293,6 +293,27 @@ $result = $reviewed->start(['brief' => 'Announce version 2 of our API.']);
 See [docs/workflows.md](docs/workflows.md) for routing, lists, human approval, resuming after a
 failure, and `Handoffs` for agents that pass a chat to one another.
 
+## Failover
+
+`FailoverProvider` tries each provider in turn until one answers. It says nothing by itself when
+it moves on, so give it a callback if an outage should be logged or alerted on:
+
+```php
+use PapiAI\Core\Contracts\ProviderInterface;
+use PapiAI\Core\FailoverProvider;
+
+$provider = new FailoverProvider(
+    [$anthropic, $openai],
+    onFailover: fn (ProviderInterface $failed, Throwable $why) => $logger->warning('Provider given up on', [
+        'provider' => $failed->getName(),
+        'error' => $why->getMessage(),
+    ]),
+);
+```
+
+The callback runs once for every provider that fails with an error worth failing over on,
+including the last one before `FailoverProvider` throws.
+
 ## Why a Response Stopped
 
 Every provider reports why the model stopped in the same words:
@@ -457,6 +478,14 @@ Then declare the package type and the factory in its `composer.json`:
     "extra": {"papi": {"factory": "Acme\\MyProviderFactory"}}
 }
 ```
+
+## Upgrading to 0.15.11
+
+- `InMemoryVectorStore::query()` returns an id made of digits, such as a database key cast to a
+  string, as the string it was stored under. It used to throw a `TypeError`. `Handoffs` accepts
+  agent names made of digits for the same reason.
+- `FailoverProvider` takes an optional `onFailover` callback, called with each provider it gives
+  up on and the error.
 
 ## Upgrading to 0.15.10
 
