@@ -80,7 +80,7 @@ final class ProviderRegistry
         throw new ConfigurationException(sprintf(
             'Provider "%s" is not installed. Installed: %s.',
             $provider,
-            implode(', ', array_map(static fn (string $name): string => '"' . $name . '"', array_keys($this->factories))),
+            implode(', ', array_map(static fn (int|string $name): string => '"' . $name . '"', array_keys($this->factories))),
         ));
     }
 }

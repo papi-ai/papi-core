@@ -28,6 +28,13 @@ describe('InMemoryVectorStore', function () {
             expect($this->store->count())->toBe(1);
         });
 
+        it('gives back an id made of digits as the string it was stored under', function () {
+            $store = new InMemoryVectorStore();
+            $store->upsert('42', [1.0, 0.0]);
+
+            expect($store->query([1.0, 0.0])[0]->id)->toBe('42');
+        });
+
         it('updates an existing vector', function () {
             $this->store->upsert('doc-1', [1.0, 0.0], ['v' => 1]);
             $this->store->upsert('doc-1', [0.0, 1.0], ['v' => 2]);

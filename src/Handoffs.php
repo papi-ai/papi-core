@@ -51,7 +51,7 @@ final class Handoffs
         array $descriptions = [],
         private readonly int $maxHops = 5,
     ) {
-        foreach (array_keys($agents) as $name) {
+        foreach (array_map(strval(...), array_keys($agents)) as $name) {
             if (preg_match('/^[A-Za-z0-9_]+$/', $name) !== 1) {
                 throw new InvalidArgumentException(sprintf('An agent\'s name becomes part of a tool name, so "%s" must be letters, digits and "_" only.', $name));
             }
@@ -132,8 +132,12 @@ final class Handoffs
      */
     private function offerTransfers(array $descriptions): void
     {
-        foreach ($this->agents as $name => $agent) {
-            foreach (array_keys($this->agents) as $other) {
+        $names = array_map(strval(...), array_keys($this->agents));
+
+        foreach ($names as $name) {
+            $agent = $this->agents[$name];
+
+            foreach ($names as $other) {
                 if ($other === $name) {
                     continue;
                 }

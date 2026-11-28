@@ -14,6 +14,7 @@ declare(strict_types=1);
 
 namespace PapiAI\Core;
 
+use Closure;
 use PapiAI\Core\Contracts\EmbeddingProviderInterface;
 use PapiAI\Core\Contracts\ProviderInterface;
 use RuntimeException;
@@ -35,12 +36,14 @@ final class FailoverProvider implements ProviderInterface, EmbeddingProviderInte
     /**
      * @param array<ProviderInterface> $providers Ordered list of providers to try
      * @param array<class-string<Throwable>> $retryOn Exception types that trigger failover (empty = all)
+     * @param (Closure(ProviderInterface, Throwable): void)|null $onFailover Called with each provider given up on and why, to log or alert
      *
      * @throws \InvalidArgumentException If fewer than 2 providers are given
      */
     public function __construct(
         array $providers,
         private readonly array $retryOn = [],
+        private readonly ?Closure $onFailover = null,
     ) {
         if (count($providers) < 2) {
             throw new \InvalidArgumentException('FailoverProvider requires at least 2 providers');
@@ -159,7 +162,12 @@ final class FailoverProvider implements ProviderInterface, EmbeddingProviderInte
                 if (!$this->shouldRetry($e)) {
                     throw $e;
                 }
+
                 $lastException = $e;
+
+                if ($this->onFailover !== null) {
+                    ($this->onFailover)($provider, $e);
+                }
             }
         }
 
