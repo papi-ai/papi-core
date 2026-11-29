@@ -14,7 +14,7 @@
         "composer-runtime-api": "^2.0"
     },
     "suggest": {
-        "ext-curl": "Needed by PapiAI\\Core\\Http\\Timeouts, which the provider packages use",
+        "ext-curl": "Needed by PapiAI\\Core\\Http\\CurlTransport, which the provider packages send their requests with",
         "psr/log": "Required for LoggingMiddleware (^3.0)",
         "psr/simple-cache": "Required for CacheMiddleware (^3.0)"
     },
