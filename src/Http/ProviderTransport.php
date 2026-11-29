@@ -14,6 +14,7 @@ declare(strict_types=1);
 
 namespace PapiAI\Core\Http;
 
+use Generator;
 use PapiAI\Core\Contracts\TransportInterface;
 use PapiAI\Core\Exception\ProviderException;
 use PapiAI\Core\Exception\TimeoutException;
@@ -43,15 +44,50 @@ final class ProviderTransport
         try {
             return $this->transport->send($request);
         } catch (TransportException $failure) {
-            if ($failure->timedOut) {
-                throw new TimeoutException($this->provider, $failure->getMessage(), $failure);
-            }
-
-            throw new ProviderException(
-                sprintf('The request to provider "%s" failed: %s.', $this->provider, rtrim($failure->getMessage(), '.')),
-                $this->provider,
-                previous: $failure,
-            );
+            throw $this->asTheProviders($failure);
         }
+    }
+
+    /**
+     * The same failures are thrown while the body of the stream is read, when it breaks or goes
+     * quiet.
+     *
+     * @throws TimeoutException  When the provider could not be reached, or did not start answering, in time
+     * @throws ProviderException When the request got no answer for any other reason
+     */
+    public function stream(HttpRequest $request): HttpStream
+    {
+        try {
+            $stream = $this->transport->stream($request);
+        } catch (TransportException $failure) {
+            throw $this->asTheProviders($failure);
+        }
+
+        return new HttpStream($stream->status, $stream->headers(), $this->piecesOf($stream));
+    }
+
+    /**
+     * @return Generator<int, string>
+     */
+    private function piecesOf(HttpStream $stream): Generator
+    {
+        try {
+            yield from $stream;
+        } catch (TransportException $failure) {
+            throw $this->asTheProviders($failure);
+        }
+    }
+
+    private function asTheProviders(TransportException $failure): ProviderException
+    {
+        if ($failure->timedOut) {
+            return new TimeoutException($this->provider, $failure->getMessage(), $failure);
+        }
+
+        return new ProviderException(
+            sprintf('The request to provider "%s" failed: %s.', $this->provider, rtrim($failure->getMessage(), '.')),
+            $this->provider,
+            previous: $failure,
+        );
     }
 }

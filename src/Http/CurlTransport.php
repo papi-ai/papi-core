@@ -16,19 +16,27 @@ namespace PapiAI\Core\Http;
 
 use CURLFile;
 use CurlHandle;
+use CurlMultiHandle;
+use Generator;
 use PapiAI\Core\Contracts\TransportInterface;
 use PapiAI\Core\Exception\TransportException;
 
 /**
  * Sends requests with ext-curl.
  *
- * It keeps its handle between requests, so a provider that lives for many calls opens one
- * connection to its API and uses it again. The body of a stream is returned whole, once the
- * stream has ended.
+ * Every transfer runs on one multi handle, which keeps the connections it opened: a provider
+ * that lives for many calls connects to its API once. A stream is handed over as it arrives,
+ * and several can be open at a time.
  */
 final class CurlTransport implements TransportInterface
 {
-    private ?CurlHandle $handle = null;
+    private ?CurlMultiHandle $transfers = null;
+
+    /** @var array<int, list<string>> What has arrived of each open transfer and was not handed over yet */
+    private array $arrived = [];
+
+    /** @var array<int, int> The cURL result of each transfer that has ended */
+    private array $ended = [];
 
     public function __construct(
         private readonly Timeouts $timeouts = new Timeouts(),
@@ -37,42 +45,149 @@ final class CurlTransport implements TransportInterface
 
     public function send(HttpRequest $request): HttpResponse
     {
-        $handle = $this->handle ??= curl_init();
-        curl_reset($handle);
+        $stream = $this->open($request, $this->timeouts->applyTo(...));
 
+        return new HttpResponse($stream->status, $stream->body(), $stream->headers());
+    }
+
+    public function stream(HttpRequest $request): HttpStream
+    {
+        return $this->open($request, $this->timeouts->applyToStream(...));
+    }
+
+    /**
+     * @param callable(CurlHandle): void $limit Sets the timeouts of the transfer
+     */
+    private function open(HttpRequest $request, callable $limit): HttpStream
+    {
+        $transfer = curl_init($request->url);
+        $id = spl_object_id($transfer);
         $headers = [];
-        curl_setopt_array($handle, [
-            CURLOPT_URL => $request->url,
+        $headersAreIn = false;
+
+        curl_setopt_array($transfer, [
             CURLOPT_CUSTOMREQUEST => $request->method,
             CURLOPT_HTTPHEADER => $request->headers,
-            CURLOPT_RETURNTRANSFER => true,
-            CURLOPT_HEADERFUNCTION => static function (CurlHandle $handle, string $line) use (&$headers): int {
+            CURLOPT_HEADERFUNCTION => static function (CurlHandle $transfer, string $line) use (&$headers, &$headersAreIn): int {
                 if (str_starts_with($line, 'HTTP/')) {
                     $headers = [];
-                }
-
-                if (str_contains($line, ':')) {
+                } elseif (trim($line) === '') {
+                    // An interim answer, such as "100 Continue", is followed by the real one.
+                    $headersAreIn = curl_getinfo($transfer, CURLINFO_RESPONSE_CODE) >= 200;
+                } elseif (str_contains($line, ':')) {
                     [$name, $value] = explode(':', $line, 2);
                     $headers[trim($name)] = trim($value);
                 }
 
                 return strlen($line);
             },
+            CURLOPT_WRITEFUNCTION => function (CurlHandle $transfer, string $piece) use ($id): int {
+                $this->arrived[$id][] = $piece;
+
+                return strlen($piece);
+            },
         ]);
 
         if ($request->body !== null) {
-            curl_setopt($handle, CURLOPT_POSTFIELDS, $this->bodyOf($request));
+            curl_setopt($transfer, CURLOPT_POSTFIELDS, $this->bodyOf($request));
         }
 
-        $request->streamed ? $this->timeouts->applyToStream($handle) : $this->timeouts->applyTo($handle);
+        $limit($transfer);
 
-        $body = curl_exec($handle);
+        $this->arrived[$id] = [];
+        curl_multi_add_handle($this->transfers ??= curl_multi_init(), $transfer);
 
-        if (curl_errno($handle) !== 0) {
-            throw new TransportException(curl_error($handle), curl_errno($handle) === CURLE_OPERATION_TIMEDOUT);
+        try {
+            while (!$headersAreIn && !isset($this->ended[$id])) {
+                $this->advance();
+            }
+
+            if (!$headersAreIn) {
+                $this->throwUnlessItEndedWell($transfer);
+            }
+        } catch (TransportException $failure) {
+            $this->close($transfer);
+
+            throw $failure;
         }
 
-        return new HttpResponse((int) curl_getinfo($handle, CURLINFO_RESPONSE_CODE), (string) $body, $headers);
+        return new HttpStream((int) curl_getinfo($transfer, CURLINFO_RESPONSE_CODE), $headers, new TransferBody($this->piecesOf($transfer), fn () => $this->close($transfer)));
+    }
+
+    /**
+     * @return Generator<int, string>
+     */
+    private function piecesOf(CurlHandle $transfer): Generator
+    {
+        $id = spl_object_id($transfer);
+
+        try {
+            while (true) {
+                while ($this->arrived[$id] !== []) {
+                    yield array_shift($this->arrived[$id]);
+                }
+
+                if (isset($this->ended[$id])) {
+                    break;
+                }
+
+                $this->advance();
+            }
+
+            $this->throwUnlessItEndedWell($transfer);
+        } finally {
+            $this->close($transfer);
+        }
+    }
+
+    /**
+     * Let every open transfer move on, and note the ones that have ended.
+     */
+    private function advance(): void
+    {
+        if ($this->transfers === null) {
+            return;
+        }
+
+        curl_multi_exec($this->transfers, $stillRunning);
+
+        while (($message = curl_multi_info_read($this->transfers)) !== false) {
+            $this->ended[spl_object_id($message['handle'])] = $message['result'];
+        }
+
+        if ($stillRunning > 0 && curl_multi_select($this->transfers, 1.0) === -1) {
+            usleep(1000);
+        }
+    }
+
+    /**
+     * @throws TransportException
+     */
+    private function throwUnlessItEndedWell(CurlHandle $transfer): void
+    {
+        $result = $this->ended[spl_object_id($transfer)] ?? CURLE_OK;
+
+        if ($result !== CURLE_OK) {
+            throw new TransportException(
+                curl_error($transfer) !== '' ? curl_error($transfer) : (string) curl_strerror($result),
+                $result === CURLE_OPERATION_TIMEDOUT,
+            );
+        }
+    }
+
+    private function close(CurlHandle $transfer): void
+    {
+        $id = spl_object_id($transfer);
+
+        if (!isset($this->arrived[$id])) {
+            return;
+        }
+
+        if ($this->transfers !== null) {
+            curl_multi_remove_handle($this->transfers, $transfer);
+        }
+
+        unset($this->arrived[$id], $this->ended[$id]);
     }
 
     /**

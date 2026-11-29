@@ -17,6 +17,7 @@ namespace PapiAI\Core\Contracts;
 use PapiAI\Core\Exception\TransportException;
 use PapiAI\Core\Http\HttpRequest;
 use PapiAI\Core\Http\HttpResponse;
+use PapiAI\Core\Http\HttpStream;
 
 /**
  * Carries a provider's HTTP requests.
@@ -36,4 +37,14 @@ interface TransportInterface
      * @throws TransportException When the server could not be reached, or stopped answering
      */
     public function send(HttpRequest $request): HttpResponse;
+
+    /**
+     * Send a request whose answer is a stream, and return it once its status and headers are in.
+     *
+     * The body is read from the stream afterwards, as it arrives. A stream has no total time: it
+     * may last for as long as it keeps arriving.
+     *
+     * @throws TransportException When the server could not be reached, or did not start answering
+     */
+    public function stream(HttpRequest $request): HttpStream;
 }

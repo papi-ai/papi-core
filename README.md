@@ -346,14 +346,15 @@ given up on up to about six seconds after the idle time has passed.
 ### The Transport
 
 Every provider package sends its requests through a `PapiAI\Core\Contracts\TransportInterface`.
-`CurlTransport` is the one that ships: it applies the timeouts, keeps its connection between calls,
-and returns a stream whole once the stream has ended. A provider builds one from its `timeouts`
-unless it is given another:
+`CurlTransport` is the one that ships: it applies the timeouts, keeps its connections between
+calls, and hands a stream over as it arrives, so a provider's `stream()` yields each chunk when the
+model sends it. A provider builds one from its `timeouts` unless it is given another:
 
 ```php
 use PapiAI\Core\Contracts\TransportInterface;
 use PapiAI\Core\Http\HttpRequest;
 use PapiAI\Core\Http\HttpResponse;
+use PapiAI\Core\Http\HttpStream;
 
 $provider = new AnthropicProvider(
     apiKey: 'test-key',
@@ -362,13 +363,18 @@ $provider = new AnthropicProvider(
         {
             return new HttpResponse(200, '{"content":[{"type":"text","text":"Hello"}],"stop_reason":"end_turn"}');
         }
+
+        public function stream(HttpRequest $request): HttpStream
+        {
+            return new HttpStream(200, [], ['data: {"type":"content_block_delta","delta":{"text":"Hello"}}' . "\n\n"]);
+        }
     },
 );
 ```
 
 That is how a test stands in for the network, and where anything every call should have belongs.
 A transport returns a refusal (a 4xx or a 5xx) as an answer, and throws `TransportException` when
-a request got none. The provider tells that as its own `TimeoutException`, or as a
+a request got none, or when a stream breaks or goes quiet while it is read. The provider tells that as its own `TimeoutException`, or as a
 `ProviderException` when it was not a timeout. A transport of your own applies its own timeouts:
 the provider's `timeouts` are for the `CurlTransport` it builds itself.
 
@@ -540,9 +546,11 @@ Then declare the package type and the factory in its `composer.json`:
 
 ## Upgrading to 0.15.13
 
-- `Contracts\TransportInterface` is the seam every provider package's HTTP goes through, with
-  `Http\HttpRequest`, `Http\HttpResponse` and `Http\Upload` as what it carries. `Http\CurlTransport`
-  is the implementation: it applies `Timeouts` and keeps its connection between calls.
+- `Contracts\TransportInterface` is the seam every provider package's HTTP goes through: `send()`
+  for a call answered in one piece and `stream()` for one whose answer arrives over time, with
+  `Http\HttpRequest`, `Http\HttpResponse`, `Http\HttpStream` and `Http\Upload` as what they carry.
+  `Http\CurlTransport` is the implementation: it applies `Timeouts`, keeps its connections between
+  calls and hands a stream over as it arrives.
 - `Http\ProviderTransport` is what a provider holds. It turns a transport's `TransportException`
   into that provider's `TimeoutException` or `ProviderException`.
 

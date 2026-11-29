@@ -20,18 +20,16 @@ namespace PapiAI\Core\Http;
 final class HttpRequest
 {
     /**
-     * @param string                                   $method   "GET", "POST" or "DELETE"
-     * @param string                                   $url      The full address
-     * @param list<string>                             $headers  Each as "Name: value"
-     * @param string|array<string, string|Upload>|null $body     The body as sent, or the fields of a multipart form
-     * @param bool                                     $streamed Whether the answer is a stream, which may last as long as it keeps arriving
+     * @param string                                   $method  "GET", "POST" or "DELETE"
+     * @param string                                   $url     The full address
+     * @param list<string>                             $headers Each as "Name: value"
+     * @param string|array<string, string|Upload>|null $body    The body as sent, or the fields of a multipart form
      */
     public function __construct(
         public readonly string $method,
         public readonly string $url,
         public readonly array $headers = [],
         public readonly string|array|null $body = null,
-        public readonly bool $streamed = false,
     ) {
     }
 }
