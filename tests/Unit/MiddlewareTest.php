@@ -6,6 +6,7 @@ use PapiAI\Core\Agent;
 use PapiAI\Core\AgentRequest;
 use PapiAI\Core\Contracts\MiddlewareInterface;
 use PapiAI\Core\Contracts\ProviderInterface;
+use PapiAI\Core\Exception\TimeoutException;
 use PapiAI\Core\Middleware\RateLimitMiddleware;
 use PapiAI\Core\Middleware\RetryMiddleware;
 use PapiAI\Core\Response;
@@ -195,6 +196,22 @@ describe('Middleware', function () {
                 throw new RuntimeException('Persistent error');
             });
         })->throws(RuntimeException::class, 'Persistent error');
+
+        it('retries a timeout unless told what else to retry on', function () {
+            $attempts = 0;
+            $middleware = new RetryMiddleware(maxRetries: 1, baseDelayMs: 1);
+
+            $response = $middleware->process(new AgentRequest(prompt: 'Hello'), function () use (&$attempts) {
+                if (++$attempts === 1) {
+                    throw new TimeoutException('acme', 'Operation timed out');
+                }
+
+                return new Response(text: 'Hi');
+            });
+
+            expect($response->text)->toBe('Hi');
+            expect($attempts)->toBe(2);
+        });
 
         it('only retries specified exception classes', function () {
             $middleware = new RetryMiddleware(

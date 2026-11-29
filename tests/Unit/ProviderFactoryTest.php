@@ -16,6 +16,7 @@ use PapiAI\Core\Effort;
 use PapiAI\Core\Exception\ConfigurationException;
 use PapiAI\Core\Factory\Setting;
 use PapiAI\Core\Factory\SettingValues;
+use PapiAI\Core\Http\Timeouts;
 use PapiAI\Core\Tests\Fixtures\FakeProvider;
 use PapiAI\Core\Tests\Fixtures\FakeProviderFactory;
 
@@ -44,13 +45,38 @@ describe('A provider factory', function () {
         expect($this->factory->create(['api_key' => 'k', 'model' => '', 'base_url' => '']))->toEqual(new FakeProvider('k', 'fake-1', 4096, null, null));
     });
 
+    it('offers the three timeout settings to a factory that lists them', function () {
+        $names = array_map(fn (Setting $setting): string => $setting->name, $this->factory->settings());
+
+        expect(array_slice($names, -3))->toBe(['connect_timeout', 'timeout', 'stream_idle_timeout']);
+    });
+
+    it('builds the timeouts from the settings, in seconds', function () {
+        $provider = $this->factory->create(['api_key' => 'k', 'connect_timeout' => 5, 'timeout' => '120', 'stream_idle_timeout' => 30]);
+
+        expect($provider->timeouts)->toEqual(new Timeouts(connect: 5, total: 120, idle: 30));
+    });
+
+    it('keeps the usual timeout for each one that is not set', function () {
+        expect($this->factory->create(['api_key' => 'k', 'timeout' => 120])->timeouts)->toEqual(new Timeouts(total: 120));
+        expect($this->factory->create(['api_key' => 'k'])->timeouts)->toEqual(new Timeouts());
+    });
+
+    it('refuses a timeout that is not a whole number of seconds, one or more', function (mixed $seconds, string $message) {
+        expect(fn () => $this->factory->create(['api_key' => 'k', 'timeout' => $seconds]))
+            ->toThrow(ConfigurationException::class, $message);
+    })->with([
+        'a fraction' => [1.5, 'Setting "timeout" of provider "fake" must be an integer'],
+        'zero' => [0, 'The "total" timeout must be 1 second or more; 0 given.'],
+    ]);
+
     it('accepts a number written as a string, as an environment variable would be', function () {
         expect($this->factory->create(['api_key' => 'k', 'max_tokens' => '2048'])->maxTokens)->toBe(2048);
     });
 
     it('refuses a setting it does not know, so a typo fails loudly', function () {
         expect(fn () => $this->factory->create(['apikey' => 'k']))
-            ->toThrow(ConfigurationException::class, 'Provider "fake" has no setting "apikey". It takes: api_key, model, max_tokens, effort, base_url.');
+            ->toThrow(ConfigurationException::class, 'Provider "fake" has no setting "apikey". It takes: api_key, model, max_tokens, effort, base_url, connect_timeout, timeout, stream_idle_timeout.');
     });
 
     it('refuses to build without a required setting, saying what it is', function () {

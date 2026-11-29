@@ -314,6 +314,32 @@ $provider = new FailoverProvider(
 The callback runs once for every provider that fails with an error worth failing over on,
 including the last one before `FailoverProvider` throws.
 
+## Timeouts
+
+Every provider package limits how long it waits on the network. A call that is answered in one
+piece has a total time; a stream has none, and is given up on when it has been silent for too long
+instead, so a long answer is never cut for being long.
+
+```php
+use PapiAI\Anthropic\AnthropicProvider;
+use PapiAI\Core\Http\Timeouts;
+
+$provider = new AnthropicProvider(
+    apiKey: $_ENV['ANTHROPIC_API_KEY'],
+    timeouts: new Timeouts(connect: 5, total: 120, idle: 60),
+);
+```
+
+| | Constructor | Setting | Default |
+|---|---|---|---|
+| Opening the connection | `connect` | `connect_timeout` | 10 seconds |
+| A whole call that is not a stream | `total` | `timeout` | 600 seconds |
+| Silence on a stream | `idle` | `stream_idle_timeout` | 300 seconds |
+
+When one of them runs out the provider throws `PapiAI\Core\Exception\TimeoutException`, a
+`ProviderException`. `RetryMiddleware` retries it and `FailoverProvider` moves on from it unless
+they were given a `retryOn` list that leaves it out.
+
 ## Why a Response Stopped
 
 Every provider reports why the model stopped in the same words:
@@ -410,7 +436,8 @@ foreach ($registry->installed() as $factory) {
 }
 ```
 
-Setting names are snake_case (`api_key`, `base_url`, `model`, `max_tokens`, `effort`). A missing,
+Setting names are snake_case (`api_key`, `base_url`, `model`, `max_tokens`, `effort`,
+`connect_timeout`, `timeout`, `stream_idle_timeout`). A missing,
 unknown or mistyped setting throws `ConfigurationException`, an `InvalidArgumentException`, before
 any request is made. The registry accepts any list of factories, so tests can hand it their own.
 
@@ -478,6 +505,14 @@ Then declare the package type and the factory in its `composer.json`:
     "extra": {"papi": {"factory": "Acme\\MyProviderFactory"}}
 }
 ```
+
+## Upgrading to 0.15.12
+
+- `PapiAI\Core\Http\Timeouts` holds the three timeouts a provider applies to its HTTP calls, and
+  `PapiAI\Core\Exception\TimeoutException` is what a provider throws when one runs out. It is a
+  `ProviderException`, so code that caught a provider failure still catches it.
+- A factory offers `connect_timeout`, `timeout` and `stream_idle_timeout` by listing
+  `$this->timeoutSettings()` among its settings and passing `$values->timeouts()` to its provider.
 
 ## Upgrading to 0.15.11
 

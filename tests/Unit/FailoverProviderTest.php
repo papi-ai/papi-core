@@ -5,6 +5,7 @@ declare(strict_types=1);
 use PapiAI\Core\Contracts\EmbeddingProviderInterface;
 use PapiAI\Core\Contracts\ProviderInterface;
 use PapiAI\Core\EmbeddingResponse;
+use PapiAI\Core\Exception\TimeoutException;
 use PapiAI\Core\FailoverProvider;
 use PapiAI\Core\Message;
 use PapiAI\Core\Response;
@@ -116,6 +117,16 @@ describe('FailoverProvider', function () {
 
             expect(fn () => $failover->chat([Message::user('Hi')]))
                 ->toThrow(RuntimeException::class, 'All providers failed');
+        });
+
+        it('falls over on a timeout unless told what else to fall over on', function () {
+            $p1 = Mockery::mock(ProviderInterface::class);
+            $p2 = Mockery::mock(ProviderInterface::class);
+
+            $p1->expects('chat')->andThrow(new TimeoutException('acme', 'Operation timed out'));
+            $p2->expects('chat')->andReturn(new Response(text: 'Hi'));
+
+            expect((new FailoverProvider([$p1, $p2]))->chat([Message::user('Hi')])->text)->toBe('Hi');
         });
 
         it('only retries on specified exception types', function () {

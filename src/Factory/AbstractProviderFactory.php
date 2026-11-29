@@ -77,5 +77,20 @@ abstract class AbstractProviderFactory implements ProviderFactoryInterface
      *
      * @throws ConfigurationException When a value has the wrong type
      */
+    /**
+     * The three settings every provider that calls its API over HTTP takes, to be listed among
+     * its own. SettingValues::timeouts() reads them.
+     *
+     * @return list<Setting>
+     */
+    protected function timeoutSettings(): array
+    {
+        return [
+            new Setting('connect_timeout', false, 'Seconds allowed to open the connection'),
+            new Setting('timeout', false, 'Seconds allowed for a whole call that is not a stream'),
+            new Setting('stream_idle_timeout', false, 'Seconds a stream may stay silent before it is given up on'),
+        ];
+    }
+
     abstract protected function build(SettingValues $values): ProviderInterface;
 }
