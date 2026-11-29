@@ -16,6 +16,7 @@ namespace PapiAI\Core\Factory;
 
 use PapiAI\Core\Effort;
 use PapiAI\Core\Exception\ConfigurationException;
+use PapiAI\Core\Http\Timeouts;
 
 /**
  * The settings handed to a factory, read back as the types a provider constructor takes.
@@ -82,6 +83,23 @@ final class SettingValues
         }
 
         throw $this->wrongType($name, 'an integer', $value);
+    }
+
+    /**
+     * The timeouts given as "connect_timeout", "timeout" and "stream_idle_timeout", in seconds.
+     * Null when none of them is set, so that the provider keeps its own.
+     *
+     * @throws ConfigurationException When one is given but is not a whole number of at least one second
+     */
+    public function timeouts(): ?Timeouts
+    {
+        $given = array_filter([
+            'connect' => $this->intOrNull('connect_timeout'),
+            'total' => $this->intOrNull('timeout'),
+            'idle' => $this->intOrNull('stream_idle_timeout'),
+        ], static fn (?int $seconds): bool => $seconds !== null);
+
+        return $given === [] ? null : new Timeouts(...$given);
     }
 
     /**

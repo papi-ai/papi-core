@@ -16,6 +16,7 @@ namespace PapiAI\Core\Tests\Fixtures;
 
 use PapiAI\Core\Contracts\ProviderInterface;
 use PapiAI\Core\Effort;
+use PapiAI\Core\Http\Timeouts;
 use PapiAI\Core\Response;
 
 /**
@@ -29,6 +30,7 @@ final class FakeProvider implements ProviderInterface
         public readonly int $maxTokens = 4096,
         public readonly ?Effort $effort = null,
         public readonly ?string $baseUrl = null,
+        public readonly Timeouts $timeouts = new Timeouts(),
     ) {
     }
 

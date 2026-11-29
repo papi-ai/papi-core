@@ -45,6 +45,7 @@ final class FakeProviderFactory extends AbstractProviderFactory
             new Setting('max_tokens', false, 'Output ceiling, 4096 unless set'),
             new Setting('effort', false, 'Default reasoning effort'),
             new Setting('base_url', false, 'Server address'),
+            ...$this->timeoutSettings(),
         ];
     }
 
@@ -56,6 +57,7 @@ final class FakeProviderFactory extends AbstractProviderFactory
             'maxTokens' => $values->intOrNull('max_tokens'),
             'effort' => $values->effort(),
             'baseUrl' => $values->stringOrNull('base_url'),
+            'timeouts' => $values->timeouts(),
         ]));
     }
 }
