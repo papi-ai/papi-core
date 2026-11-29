@@ -26,7 +26,7 @@ composer ci            # Run all checks (lint + analyse + test:coverage)
 ## Architecture Rules
 
 - **Zero runtime dependencies** — papi-core requires only `php: ^8.2`. No Guzzle, no framework packages.
-- **ext-curl only** in provider packages — direct HTTP, no abstraction layers
+- **One transport**: provider packages make their HTTP calls through `Contracts\TransportInterface`. `Http\CurlTransport` (ext-curl) is the implementation that ships; no Guzzle, no PSR-18 client
 - **Interface-first** — every new capability starts as a contract in `src/Contracts/`
 - **Provider packages are thin** — one main class per provider, converting between core types and API formats
 - **Immutable value objects** — Message, Response, ToolCall, StreamChunk, StreamEvent are immutable
