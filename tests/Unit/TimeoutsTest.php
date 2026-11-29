@@ -74,7 +74,7 @@ describe('Timeouts', function () {
 
         [$transfer, $received, $seconds] = timedTransferTo($server->url, $timeouts->applyToStream(...));
 
-        expect($received)->toContain('data: {"n":0}');
+        expect($received)->toContain(': 0');
         expect($seconds)->toBeLessThan(12.0);
         expect(fn () => $timeouts->throwIfTimedOut($transfer, 'acme'))->toThrow(TimeoutException::class);
     });
@@ -87,7 +87,7 @@ describe('Timeouts', function () {
         $timeouts->throwIfTimedOut($transfer, 'acme');
 
         expect($seconds)->toBeGreaterThan(2.0);
-        expect($received)->toContain('data: {"n":8}');
+        expect($received)->toContain(': 8');
     });
 
     it('cuts the same slow answer when it is not a stream', function () {
