@@ -7,7 +7,7 @@
     xsi:schemaLocation="https://getpsalm.org/schema/config vendor/vimeo/psalm/config.xsd"
     findUnusedBaselineEntry="true"
     findUnusedCode="false"
-    phpVersion="8.2"
+    phpVersion="8.3"
 >
     <projectFiles>
         <directory name="src" />
@@ -16,4 +16,11 @@
         </ignoreFiles>
     </projectFiles>
 
+    <issueHandlers>
+        <MissingOverrideAttribute>
+            <errorLevel type="suppress">
+                <directory name="src" />
+            </errorLevel>
+        </MissingOverrideAttribute>
+    </issueHandlers>
 </psalm>

@@ -79,6 +79,6 @@ final class OptimisationResult
             return 0.0;
         }
 
-        return round((int) $this->tokensSaved() / $this->tokensBefore * 100, 1);
+        return round((float) $this->tokensSaved() / (float) $this->tokensBefore * 100.0, 1);
     }
 }

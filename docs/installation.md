@@ -42,6 +42,6 @@ composer require papi-ai/rtk         # Token-optimisation proxy (needs the rtk b
 
 ## Requirements
 
-- PHP 8.2+
+- PHP 8.3+
 - `ext-curl` (for provider packages)
 - Zero runtime dependencies in core
