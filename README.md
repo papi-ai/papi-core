@@ -18,7 +18,7 @@ A simple but powerful PHP library for building AI agents. Framework-agnostic, ty
 ## Installation
 
 ```bash
-composer require papi-ai/core
+composer require papi-ai/papi-core
 ```
 
 For providers, install the ones you need:
@@ -448,7 +448,6 @@ GoogleProvider::MODEL_4_HYDROGEN // gemini-4-hydrogen
 GoogleProvider::MODEL_4_CARBON   // gemini-4-carbon
 GoogleProvider::MODEL_3_8_FLASH  // gemini-3.8-flash (default)
 GoogleProvider::MODEL_3_1_PRO    // gemini-3.1-pro-preview
-GoogleProvider::MODEL_2_5_PRO    // gemini-2.5-pro
 ```
 
 ### Choosing a Provider by Name
