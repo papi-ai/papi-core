@@ -94,9 +94,9 @@ final class SettingValues
     public function timeouts(): ?Timeouts
     {
         $given = array_filter([
-            'connect' => $this->intOrNull('connect_timeout'),
-            'total' => $this->intOrNull('timeout'),
-            'idle' => $this->intOrNull('stream_idle_timeout'),
+            'connect' => $this->secondsOrNull('connect_timeout'),
+            'total' => $this->secondsOrNull('timeout'),
+            'idle' => $this->secondsOrNull('stream_idle_timeout'),
         ], static fn (?int $seconds): bool => $seconds !== null);
 
         return $given === [] ? null : new Timeouts(...$given);
@@ -125,6 +125,26 @@ final class SettingValues
             $this->provider,
             implode(', ', array_map(static fn (Effort $effort): string => '"' . $effort->value . '"', Effort::cases())),
             is_string($value) ? '"' . $value . '"' : get_debug_type($value),
+        ));
+    }
+
+    /**
+     * @throws ConfigurationException When the value is given but is not a whole number of seconds a timeout can be
+     */
+    private function secondsOrNull(string $name): ?int
+    {
+        $seconds = $this->intOrNull($name);
+
+        if ($seconds === null || $seconds >= Timeouts::MINIMUM_SECONDS) {
+            return $seconds;
+        }
+
+        throw new ConfigurationException(sprintf(
+            'Setting "%s" of provider "%s" must be %d second or more; %d given.',
+            $name,
+            $this->provider,
+            Timeouts::MINIMUM_SECONDS,
+            $seconds,
         ));
     }
 

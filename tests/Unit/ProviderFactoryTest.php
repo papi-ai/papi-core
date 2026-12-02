@@ -62,12 +62,14 @@ describe('A provider factory', function () {
         expect($this->factory->create(['api_key' => 'k'])->timeouts)->toEqual(new Timeouts());
     });
 
-    it('refuses a timeout that is not a whole number of seconds, one or more', function (mixed $seconds, string $message) {
-        expect(fn () => $this->factory->create(['api_key' => 'k', 'timeout' => $seconds]))
+    it('refuses a timeout that is not a whole number of seconds, one or more, naming the setting', function (string $setting, mixed $seconds, string $message) {
+        expect(fn () => $this->factory->create(['api_key' => 'k', $setting => $seconds]))
             ->toThrow(ConfigurationException::class, $message);
     })->with([
-        'a fraction' => [1.5, 'Setting "timeout" of provider "fake" must be an integer'],
-        'zero' => [0, 'The "total" timeout must be 1 second or more; 0 given.'],
+        'a fraction' => ['timeout', 1.5, 'Setting "timeout" of provider "fake" must be an integer'],
+        'no time to connect' => ['connect_timeout', 0, 'Setting "connect_timeout" of provider "fake" must be 1 second or more; 0 given.'],
+        'no time in total' => ['timeout', 0, 'Setting "timeout" of provider "fake" must be 1 second or more; 0 given.'],
+        'less than no silence' => ['stream_idle_timeout', -5, 'Setting "stream_idle_timeout" of provider "fake" must be 1 second or more; -5 given.'],
     ]);
 
     it('accepts a number written as a string, as an environment variable would be', function () {
