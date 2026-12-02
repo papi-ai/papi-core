@@ -30,6 +30,8 @@ use PapiAI\Core\Exception\TimeoutException;
  */
 final class Timeouts
 {
+    public const MINIMUM_SECONDS = 1;
+
     /**
      * @param int $connect Seconds allowed to open the connection
      * @param int $total   Seconds allowed for a whole call that is not a stream
@@ -43,8 +45,8 @@ final class Timeouts
         private readonly int $idle = 300,
     ) {
         foreach (['connect' => $connect, 'total' => $total, 'idle' => $idle] as $name => $seconds) {
-            if ($seconds < 1) {
-                throw new ConfigurationException(sprintf('The "%s" timeout must be 1 second or more; %d given.', $name, $seconds));
+            if ($seconds < self::MINIMUM_SECONDS) {
+                throw new ConfigurationException(sprintf('The "%s" timeout must be %d second or more; %d given.', $name, self::MINIMUM_SECONDS, $seconds));
             }
         }
     }
