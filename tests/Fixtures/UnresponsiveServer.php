@@ -33,7 +33,7 @@ final class UnresponsiveServer
     {
         $process = proc_open(
             [PHP_BINARY, __DIR__ . '/unresponsive-server.php', $behaviour],
-            [1 => ['pipe', 'w'], 2 => ['file', '/dev/null', 'w']],
+            [1 => ['pipe', 'w'], 2 => ['null']],
             $pipes,
         );
 

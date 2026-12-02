@@ -50,7 +50,7 @@ final class RetryMiddleware implements MiddlewareInterface
                     throw $e;
                 }
 
-                $delay = $this->baseDelayMs * (2 ** $attempt);
+                $delay = $this->baseDelayMs * (int) (2 ** $attempt);
                 usleep($delay * 1000);
             }
         }

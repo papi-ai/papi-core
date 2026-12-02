@@ -10,7 +10,7 @@
         }
     ],
     "require": {
-        "php": "^8.2",
+        "php": "^8.3",
         "composer-runtime-api": "^2.0"
     },
     "suggest": {
@@ -22,7 +22,7 @@
         "pestphp/pest": "^3.0",
         "mockery/mockery": "^1.6",
         "friendsofphp/php-cs-fixer": "^3.0",
-        "vimeo/psalm": "^6.0",
+        "vimeo/psalm": "^7.0",
         "psr/log": "^3.0",
         "psr/simple-cache": "^3.0"
     },

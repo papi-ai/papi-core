@@ -13,7 +13,7 @@ A simple but powerful PHP library for building AI agents. Framework-agnostic, ty
 - **Streaming** - First-class streaming support with events
 - **Hooks** - Observability hooks for logging, metrics, and error handling
 - **Workflows** - Multi-agent steps over plain data that pause, resume and recover, plus agent handoffs
-- **Type-safe** - Full PHP 8.2+ type hints and strict types
+- **Type-safe** - Full PHP 8.3+ type hints and strict types
 
 ## Installation
 

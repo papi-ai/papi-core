@@ -87,7 +87,7 @@ enum Effort: string
 
         $ceiling = $maxTokens - self::ANSWER_HEADROOM;
 
-        return max(self::MINIMUM_BUDGET, min((int) floor($maxTokens * $this->share()), $ceiling));
+        return max(self::MINIMUM_BUDGET, min((int) floor((float) $maxTokens * $this->share()), $ceiling));
     }
 
     /**

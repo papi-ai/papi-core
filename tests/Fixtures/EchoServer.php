@@ -30,7 +30,7 @@ final class EchoServer
     {
         $process = proc_open(
             [PHP_BINARY, __DIR__ . '/echo-server.php'],
-            [1 => ['pipe', 'w'], 2 => ['file', '/dev/null', 'w']],
+            [1 => ['pipe', 'w'], 2 => ['null']],
             $pipes,
         );
 

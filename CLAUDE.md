@@ -17,7 +17,7 @@ composer ci            # Run all checks (lint + analyse + test:coverage)
 
 ## Code Standards
 
-- **PHP 8.2+** with `declare(strict_types=1)` in every file
+- **PHP 8.3+** with `declare(strict_types=1)` in every file
 - **PSR-12** coding style, enforced by PHP CS Fixer
 - **Psalm level 4** static analysis must pass with zero errors
 - **75% minimum test coverage**, enforced in CI and pre-commit hook
@@ -25,7 +25,7 @@ composer ci            # Run all checks (lint + analyse + test:coverage)
 
 ## Architecture Rules
 
-- **Zero runtime dependencies** — papi-core requires only `php: ^8.2`. No Guzzle, no framework packages.
+- **Zero runtime dependencies**: papi-core requires only `php: ^8.3`. No Guzzle, no framework packages.
 - **One transport**: provider packages make their HTTP calls through `Contracts\TransportInterface`. `Http\CurlTransport` (ext-curl) is the implementation that ships; no Guzzle, no PSR-18 client
 - **Interface-first** — every new capability starts as a contract in `src/Contracts/`
 - **Provider packages are thin** — one main class per provider, converting between core types and API formats
@@ -52,4 +52,4 @@ composer ci            # Run all checks (lint + analyse + test:coverage)
 
 - Install pre-commit hook: `cp .hooks/pre-commit .git/hooks/pre-commit`
 - All checks must pass before committing
-- CI runs lint, static analysis, and tests across PHP 8.2-8.5
+- CI runs lint, static analysis, and tests across PHP 8.3 to 8.6, on Linux and Windows

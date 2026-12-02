@@ -58,8 +58,8 @@ final class CostEstimate
         float $outputPricePerMillion,
     ): self {
         return new self(
-            inputCost: ($inputTokens / 1_000_000) * $inputPricePerMillion,
-            outputCost: ($outputTokens / 1_000_000) * $outputPricePerMillion,
+            inputCost: (float) $inputTokens / 1_000_000.0 * $inputPricePerMillion,
+            outputCost: (float) $outputTokens / 1_000_000.0 * $outputPricePerMillion,
         );
     }
 }
